@@ -1,13 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { inspectionApi } from '../api';
-import { Inspection, FACILITY_LABELS, FACILITY_ICONS, RESULT_LABELS } from '../types';
+import { Inspection, FACILITY_LABELS, FACILITY_ICONS, RESULT_LABELS, URGENCY_LABELS, UrgencyLevel } from '../types';
 
 interface ItemState {
   result: 'good' | 'damaged' | 'missing' | null;
   damage_desc: string;
   photo: File | null;
   photoPreview: string;
+  urgency: UrgencyLevel;
 }
 
 export default function InspectionCheck() {
@@ -34,12 +35,13 @@ export default function InspectionCheck() {
             result: item.result || null,
             damage_desc: item.damage_desc || '',
             photo: null,
-            photoPreview: ''
+            photoPreview: '',
+            urgency: item.urgency || 'medium'
           };
         }
       } else if (data.status === 'pending' && data.facilities) {
         for (const f of data.facilities) {
-          states[f.id] = { result: null, damage_desc: '', photo: null, photoPreview: '' };
+          states[f.id] = { result: null, damage_desc: '', photo: null, photoPreview: '', urgency: 'medium' };
         }
       }
       setItemStates(states);
@@ -76,6 +78,13 @@ export default function InspectionCheck() {
     }));
   };
 
+  const updateItemUrgency = (facilityId: string, urgency: UrgencyLevel) => {
+    setItemStates(prev => ({
+      ...prev,
+      [facilityId]: { ...prev[facilityId], urgency }
+    }));
+  };
+
   const handlePhotoChange = (facilityId: string, file: File | null) => {
     if (file) {
       const reader = new FileReader();
@@ -104,7 +113,7 @@ export default function InspectionCheck() {
       for (const item of items) {
         const state = itemStates[item.facility_id];
         if (state && state.result) {
-          await inspectionApi.updateItem(id, item.id, state.result, state.damage_desc);
+          await inspectionApi.updateItem(id, item.id, state.result, state.damage_desc, state.urgency);
         }
       }
 
@@ -202,6 +211,21 @@ export default function InspectionCheck() {
                 {/* Damage description & photo for damaged/missing */}
                 {state?.result && state.result !== 'good' && (
                   <div style={{ marginTop: 12 }}>
+                    <div className="form-group">
+                      <label className="form-label">紧急程度</label>
+                      <div className="inspection-options">
+                        {(['low', 'medium', 'high'] as const).map(urg => (
+                          <div
+                            key={urg}
+                            className={`inspection-option ${state?.urgency === urg ? `selected-urgency-${urg}` : ''}`}
+                            onClick={() => !isCompleted && updateItemUrgency(facility.id, urg)}
+                            style={{ cursor: isCompleted ? 'default' : 'pointer' }}
+                          >
+                            {URGENCY_LABELS[urg]}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                     <div className="form-group">
                       <label className="form-label">损坏描述</label>
                       <textarea

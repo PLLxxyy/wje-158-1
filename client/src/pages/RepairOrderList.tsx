@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { repairApi } from '../api';
-import { RepairOrder, FACILITY_LABELS, STATUS_LABELS } from '../types';
+import { RepairOrder, FACILITY_LABELS, STATUS_LABELS, URGENCY_LABELS } from '../types';
 import { useAuth } from '../App';
 
 export default function RepairOrderList() {
@@ -69,6 +69,7 @@ export default function RepairOrderList() {
                 <th>站台</th>
                 <th>设施类型</th>
                 <th>损坏描述</th>
+                <th>紧急程度</th>
                 <th>状态</th>
                 <th>创建时间</th>
                 <th>操作</th>
@@ -82,6 +83,11 @@ export default function RepairOrderList() {
                   <td>
                     <span style={{ maxWidth: 200, display: 'inline-block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {order.damage_desc}
+                    </span>
+                  </td>
+                  <td>
+                    <span className={`badge badge-urgency-${order.urgency || 'medium'}`}>
+                      {URGENCY_LABELS[order.urgency || 'medium']}
                     </span>
                   </td>
                   <td>

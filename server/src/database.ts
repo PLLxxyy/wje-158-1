@@ -17,6 +17,18 @@ export function getDb(): Database.Database {
   return db;
 }
 
+function migrateUrgency(database: Database.Database): void {
+  const repairCols = database.prepare("PRAGMA table_info(repair_orders)").all() as { name: string }[];
+  if (!repairCols.some(c => c.name === 'urgency')) {
+    database.exec("ALTER TABLE repair_orders ADD COLUMN urgency TEXT NOT NULL DEFAULT 'medium' CHECK(urgency IN ('low', 'medium', 'high'))");
+  }
+
+  const itemCols = database.prepare("PRAGMA table_info(inspection_items)").all() as { name: string }[];
+  if (!itemCols.some(c => c.name === 'urgency')) {
+    database.exec("ALTER TABLE inspection_items ADD COLUMN urgency TEXT NOT NULL DEFAULT 'medium' CHECK(urgency IN ('low', 'medium', 'high'))");
+  }
+}
+
 function initDatabase(): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
@@ -67,6 +79,7 @@ function initDatabase(): void {
       result TEXT CHECK(result IN ('good', 'damaged', 'missing')),
       damage_desc TEXT DEFAULT '',
       photo TEXT DEFAULT '',
+      urgency TEXT NOT NULL DEFAULT 'medium' CHECK(urgency IN ('low', 'medium', 'high')),
       FOREIGN KEY (inspection_id) REFERENCES inspections(id),
       FOREIGN KEY (facility_id) REFERENCES facilities(id)
     );
@@ -79,6 +92,7 @@ function initDatabase(): void {
       facility_type TEXT NOT NULL,
       damage_desc TEXT NOT NULL,
       damage_photo TEXT DEFAULT '',
+      urgency TEXT NOT NULL DEFAULT 'medium' CHECK(urgency IN ('low', 'medium', 'high')),
       status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'in_progress', 'completed')),
       repairer_id TEXT,
       repair_photo TEXT DEFAULT '',
@@ -91,7 +105,8 @@ function initDatabase(): void {
     );
   `);
 
-  // Check if seed data exists
+  migrateUrgency(db);
+
   const userCount = db.prepare('SELECT COUNT(*) as count FROM users').get() as { count: number };
   if (userCount.count === 0) {
     seedData();
@@ -167,8 +182,8 @@ function seedData(): void {
       );
 
       const orderId = uuidv4();
-      db.prepare('INSERT INTO repair_orders (id, inspection_item_id, station_id, facility_id, facility_type, damage_desc, status, repairer_id, assigned_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
-        orderId, itemId, stations[0].id, damagedFacility.id, damagedFacility.type, '候车亭玻璃破损', 'in_progress', repairerId, `${yesterday} 14:00:00`
+      db.prepare('INSERT INTO repair_orders (id, inspection_item_id, station_id, facility_id, facility_type, damage_desc, urgency, status, repairer_id, assigned_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
+        orderId, itemId, stations[0].id, damagedFacility.id, damagedFacility.type, '候车亭玻璃破损', 'high', 'in_progress', repairerId, `${yesterday} 14:00:00`
       );
     }
   }

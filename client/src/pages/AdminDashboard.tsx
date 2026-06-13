@@ -1,25 +1,28 @@
 import { useState, useEffect } from 'react';
 import { statsApi } from '../api';
-import { HealthRanking, RepairTimeliness, InspectionCompletion } from '../types';
+import { HealthRanking, RepairTimeliness, InspectionCompletion, UrgencyDistribution } from '../types';
 
 export default function AdminDashboard() {
   const [healthRanking, setHealthRanking] = useState<HealthRanking[]>([]);
   const [repairTimeliness, setRepairTimeliness] = useState<RepairTimeliness | null>(null);
   const [inspectionCompletion, setInspectionCompletion] = useState<InspectionCompletion | null>(null);
+  const [urgencyDistribution, setUrgencyDistribution] = useState<UrgencyDistribution | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchAll = async () => {
       setLoading(true);
       try {
-        const [health, repair, inspection] = await Promise.all([
+        const [health, repair, inspection, urgency] = await Promise.all([
           statsApi.healthRanking(),
           statsApi.repairTimeliness(),
-          statsApi.inspectionCompletion()
+          statsApi.inspectionCompletion(),
+          statsApi.urgencyDistribution()
         ]);
         setHealthRanking(health);
         setRepairTimeliness(repair);
         setInspectionCompletion(inspection);
+        setUrgencyDistribution(urgency);
       } catch {} finally {
         setLoading(false);
       }
@@ -146,6 +149,7 @@ export default function AdminDashboard() {
               <tr>
                 <th>站台</th>
                 <th>设施类型</th>
+                <th>紧急程度</th>
                 <th>状态</th>
                 <th>创建时间</th>
                 <th>耗时(h)</th>
@@ -159,6 +163,11 @@ export default function AdminDashboard() {
                   <tr key={order.id}>
                     <td style={{ fontWeight: 600 }}>{order.station_name}</td>
                     <td>{order.facility_type}</td>
+                    <td>
+                      <span className={`badge badge-urgency-${order.urgency || 'medium'}`}>
+                        {order.urgency === 'high' ? '高' : order.urgency === 'low' ? '低' : '中'}
+                      </span>
+                    </td>
                     <td>
                       <span className={`badge badge-${order.status}`}>
                         {order.status === 'pending' ? '待处理' : order.status === 'in_progress' ? '处理中' : '已完成'}
@@ -188,6 +197,73 @@ export default function AdminDashboard() {
           </div>
         )}
       </div>
+
+      {/* Urgency Distribution */}
+      {urgencyDistribution && (
+        <div className="card" style={{ padding: 0, overflow: 'hidden', marginBottom: 24 }}>
+          <div style={{ padding: '16px 20px', borderBottom: '1px solid #e0e0e0' }}>
+            <div className="card-title" style={{ marginBottom: 0 }}>{'\u{1F6A8}'} 维修工单紧急程度分布</div>
+          </div>
+          <div style={{ padding: 20 }}>
+            <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', marginBottom: 20 }}>
+              <div style={{ flex: 1, minWidth: 120, background: '#ffebee', borderRadius: 8, padding: 16, textAlign: 'center' }}>
+                <div style={{ fontSize: 28, fontWeight: 800, color: '#c62828' }}>{urgencyDistribution.high}</div>
+                <div style={{ fontSize: 13, color: '#c62828', marginTop: 4 }}>高紧急</div>
+              </div>
+              <div style={{ flex: 1, minWidth: 120, background: '#fff3e0', borderRadius: 8, padding: 16, textAlign: 'center' }}>
+                <div style={{ fontSize: 28, fontWeight: 800, color: '#e65100' }}>{urgencyDistribution.medium}</div>
+                <div style={{ fontSize: 13, color: '#e65100', marginTop: 4 }}>中紧急</div>
+              </div>
+              <div style={{ flex: 1, minWidth: 120, background: '#e8f5e9', borderRadius: 8, padding: 16, textAlign: 'center' }}>
+                <div style={{ fontSize: 28, fontWeight: 800, color: '#2e7d32' }}>{urgencyDistribution.low}</div>
+                <div style={{ fontSize: 13, color: '#2e7d32', marginTop: 4 }}>低紧急</div>
+              </div>
+            </div>
+            {urgencyDistribution.total > 0 && (
+              <div>
+                <div style={{ display: 'flex', height: 20, borderRadius: 10, overflow: 'hidden', marginBottom: 8 }}>
+                  <div style={{ width: `${(urgencyDistribution.high / urgencyDistribution.total) * 100}%`, background: '#c62828', transition: 'width 0.5s' }} />
+                  <div style={{ width: `${(urgencyDistribution.medium / urgencyDistribution.total) * 100}%`, background: '#e65100', transition: 'width 0.5s' }} />
+                  <div style={{ width: `${(urgencyDistribution.low / urgencyDistribution.total) * 100}%`, background: '#2e7d32', transition: 'width 0.5s' }} />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#757575' }}>
+                  <span>高 {urgencyDistribution.total > 0 ? Math.round((urgencyDistribution.high / urgencyDistribution.total) * 100) : 0}%</span>
+                  <span>中 {urgencyDistribution.total > 0 ? Math.round((urgencyDistribution.medium / urgencyDistribution.total) * 100) : 0}%</span>
+                  <span>低 {urgencyDistribution.total > 0 ? Math.round((urgencyDistribution.low / urgencyDistribution.total) * 100) : 0}%</span>
+                </div>
+              </div>
+            )}
+            {(urgencyDistribution as any).by_status && (urgencyDistribution as any).by_status.length > 0 && (
+              <table className="data-table" style={{ marginTop: 20 }}>
+                <thead>
+                  <tr>
+                    <th>紧急程度</th>
+                    <th>状态</th>
+                    <th>数量</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(urgencyDistribution as any).by_status.map((row: any, idx: number) => (
+                    <tr key={idx}>
+                      <td>
+                        <span className={`badge badge-urgency-${row.urgency}`}>
+                          {row.urgency === 'high' ? '高' : row.urgency === 'low' ? '低' : '中'}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`badge badge-${row.status}`}>
+                          {row.status === 'pending' ? '待处理' : row.status === 'in_progress' ? '处理中' : '已完成'}
+                        </span>
+                      </td>
+                      <td style={{ fontWeight: 600 }}>{row.count}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Inspection completion by station */}
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>

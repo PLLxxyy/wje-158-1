@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { repairApi } from '../api';
-import { RepairOrder, FACILITY_LABELS, STATUS_LABELS } from '../types';
+import { RepairOrder, FACILITY_LABELS, STATUS_LABELS, URGENCY_LABELS } from '../types';
 import { useAuth } from '../App';
 
 export default function RepairProcess() {
@@ -118,6 +118,14 @@ export default function RepairProcess() {
           <div className="detail-info-item">
             <div className="detail-info-label">损坏描述</div>
             <div className="detail-info-value">{order.damage_desc}</div>
+          </div>
+          <div className="detail-info-item">
+            <div className="detail-info-label">紧急程度</div>
+            <div className="detail-info-value">
+              <span className={`badge badge-urgency-${order.urgency || 'medium'}`}>
+                {URGENCY_LABELS[order.urgency || 'medium']}
+              </span>
+            </div>
           </div>
           <div className="detail-info-item">
             <div className="detail-info-label">创建时间</div>

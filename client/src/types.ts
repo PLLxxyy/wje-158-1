@@ -42,6 +42,8 @@ export interface Inspection {
   items?: InspectionItem[];
 }
 
+export type UrgencyLevel = 'low' | 'medium' | 'high';
+
 export interface InspectionItem {
   id: string;
   inspection_id: string;
@@ -50,6 +52,7 @@ export interface InspectionItem {
   result: 'good' | 'damaged' | 'missing' | null;
   damage_desc: string;
   photo: string;
+  urgency: UrgencyLevel;
 }
 
 export interface RepairOrder {
@@ -60,6 +63,7 @@ export interface RepairOrder {
   facility_type: string;
   damage_desc: string;
   damage_photo: string;
+  urgency: UrgencyLevel;
   status: 'pending' | 'in_progress' | 'completed';
   repairer_id: string | null;
   repair_photo: string;
@@ -134,3 +138,16 @@ export const RESULT_LABELS: Record<string, string> = {
   damaged: '损坏',
   missing: '缺失'
 };
+
+export const URGENCY_LABELS: Record<UrgencyLevel, string> = {
+  low: '低',
+  medium: '中',
+  high: '高'
+};
+
+export interface UrgencyDistribution {
+  low: number;
+  medium: number;
+  high: number;
+  total: number;
+}

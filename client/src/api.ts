@@ -89,10 +89,10 @@ export const inspectionApi = {
   get: (id: string) => request<any>(`/inspections/${id}`),
   start: (id: string) =>
     request<any>(`/inspections/${id}/start`, { method: 'POST' }),
-  updateItem: (inspectionId: string, itemId: string, result: string, damage_desc: string) =>
+  updateItem: (inspectionId: string, itemId: string, result: string, damage_desc: string, urgency?: string) =>
     request<any>(`/inspections/${inspectionId}/items/${itemId}`, {
       method: 'PUT',
-      body: JSON.stringify({ result, damage_desc })
+      body: JSON.stringify({ result, damage_desc, urgency })
     }),
   submit: (id: string) =>
     request<{ message: string; repair_orders_created: number }>(`/inspections/${id}/submit`, {
@@ -127,5 +127,6 @@ export const repairApi = {
 export const statsApi = {
   healthRanking: () => request<any[]>('/stats/health-ranking'),
   repairTimeliness: () => request<any>('/stats/repair-timeliness'),
-  inspectionCompletion: () => request<any>('/stats/inspection-completion')
+  inspectionCompletion: () => request<any>('/stats/inspection-completion'),
+  urgencyDistribution: () => request<any>('/stats/urgency-distribution')
 };

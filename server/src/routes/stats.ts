@@ -138,4 +138,28 @@ router.get('/inspection-completion', authMiddleware, roleMiddleware('admin'), (r
   });
 });
 
+router.get('/urgency-distribution', authMiddleware, roleMiddleware('admin'), (_req: Request, res: Response) => {
+  const db = getDb();
+
+  const total = db.prepare('SELECT COUNT(*) as count FROM repair_orders').get() as { count: number };
+  const high = db.prepare("SELECT COUNT(*) as count FROM repair_orders WHERE urgency = 'high'").get() as { count: number };
+  const medium = db.prepare("SELECT COUNT(*) as count FROM repair_orders WHERE urgency = 'medium'").get() as { count: number };
+  const low = db.prepare("SELECT COUNT(*) as count FROM repair_orders WHERE urgency = 'low'").get() as { count: number };
+
+  const byStatus = db.prepare(`
+    SELECT urgency, status, COUNT(*) as count
+    FROM repair_orders
+    GROUP BY urgency, status
+    ORDER BY CASE urgency WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, status
+  `).all() as { urgency: string; status: string; count: number }[];
+
+  res.json({
+    low: low.count,
+    medium: medium.count,
+    high: high.count,
+    total: total.count,
+    by_status: byStatus
+  });
+});
+
 export default router;

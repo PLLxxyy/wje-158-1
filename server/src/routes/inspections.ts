@@ -97,7 +97,7 @@ router.post('/:id/start', authMiddleware, roleMiddleware('inspector'), (req: Req
 // PUT /api/inspections/:id/items/:itemId - Update inspection item
 router.put('/:id/items/:itemId', authMiddleware, roleMiddleware('inspector'), (req: Request, res: Response) => {
   const db = getDb();
-  const { result, damage_desc } = req.body;
+  const { result, damage_desc, urgency } = req.body;
 
   if (!result || !['good', 'damaged', 'missing'].includes(result)) {
     res.status(400).json({ error: '请选择检查结果' });
@@ -110,7 +110,8 @@ router.put('/:id/items/:itemId', authMiddleware, roleMiddleware('inspector'), (r
     return;
   }
 
-  db.prepare('UPDATE inspection_items SET result = ?, damage_desc = ? WHERE id = ?').run(result, damage_desc || '', req.params.itemId);
+  const validUrgency = urgency && ['low', 'medium', 'high'].includes(urgency) ? urgency : 'medium';
+  db.prepare('UPDATE inspection_items SET result = ?, damage_desc = ?, urgency = ? WHERE id = ?').run(result, damage_desc || '', validUrgency, req.params.itemId);
 
   res.json({ message: '检查项已更新' });
 });
@@ -145,8 +146,8 @@ router.post('/:id/submit', authMiddleware, roleMiddleware('inspector'), (req: Re
 
   // Create repair orders for damaged/missing items
   const insertOrder = db.prepare(`
-    INSERT INTO repair_orders (id, inspection_item_id, station_id, facility_id, facility_type, damage_desc, status, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)
+    INSERT INTO repair_orders (id, inspection_item_id, station_id, facility_id, facility_type, damage_desc, urgency, status, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)
   `);
 
   let orderCount = 0;
@@ -155,11 +156,11 @@ router.post('/:id/submit', authMiddleware, roleMiddleware('inspector'), (req: Re
       updateFacility.run('good', '', item.facility_id);
     } else if (item.result === 'damaged') {
       updateFacility.run('damaged', item.damage_desc, item.facility_id);
-      insertOrder.run(uuidv4(), item.id, inspection.station_id, item.facility_id, item.facility_type, item.damage_desc, now);
+      insertOrder.run(uuidv4(), item.id, inspection.station_id, item.facility_id, item.facility_type, item.damage_desc, item.urgency || 'medium', now);
       orderCount++;
     } else if (item.result === 'missing') {
       updateFacility.run('missing', item.damage_desc || '设施缺失', item.facility_id);
-      insertOrder.run(uuidv4(), item.id, inspection.station_id, item.facility_id, item.facility_type, item.damage_desc || '设施缺失', now);
+      insertOrder.run(uuidv4(), item.id, inspection.station_id, item.facility_id, item.facility_type, item.damage_desc || '设施缺失', item.urgency || 'medium', now);
       orderCount++;
     }
   }
