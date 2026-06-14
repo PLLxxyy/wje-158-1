@@ -46,7 +46,7 @@ router.get('/', authMiddleware, (req: Request, res: Response) => {
     params.push(status);
   }
 
-  sql += ' ORDER BY CASE ro.status WHEN "pending" THEN 0 WHEN "in_progress" THEN 1 ELSE 2 END, CASE ro.urgency WHEN "high" THEN 0 WHEN "medium" THEN 1 ELSE 2 END, ro.created_at DESC';
+  sql += ' ORDER BY CASE ro.urgency WHEN "high" THEN 0 WHEN "medium" THEN 1 ELSE 2 END, CASE ro.status WHEN "pending" THEN 0 WHEN "in_progress" THEN 1 ELSE 2 END, ro.created_at DESC';
   const orders = db.prepare(sql).all(...params) as any[];
 
   res.json(orders);
